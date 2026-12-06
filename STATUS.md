@@ -1,18 +1,18 @@
 # STATUS.md
 
 ## Done
-- Public GitHub repository created.
-- `SPEC.md` drafted for the cheat log; client approved it on 2026-12-06.
+- Public GitHub repository created; a ruleset on `main` requires a pull request and approval.
+- `SPEC.md` (cheat log) written; the client approved it on 2026-12-06. Pull request #1 (names `window.cheatLog`, the timeline mount point and click-to-jump) is open and waiting for Jay Jay's approval.
 - Project instruction files cleaned up.
-- Logger written in `src/cheatLog.js` (branch `feature/cheat-log`, not committed). It was checked only with a throwaway script using fake browser events, outside the repo. **No automated tests exist yet.** It has not been tried in a real browser or with Jay Jay's recorder.
+- Logger written in `src/cheatLog.js` on branch `feature/cheat-log` (pushed). Checked against acceptance checks 1-4 by reading the code and with a throwaway fake-event script, and tried by hand in a real browser on a scratch page (paste, tab switch, stop, start again, reload), with the results reported as expected. **No automated tests exist yet.** Not yet tried with Jay Jay's recorder.
 
 ## Next
-1. First commit and push.
-2. Protect `main` and add the teammate.
-3. Set up tests, linting, type checks and CI (test setup to come from Jay Jay's branch).
-4. Write automated tests for acceptance checks 1-4.
-5. Build the timeline (acceptance check 5).
-6. Try a real paste and tab switch by hand, and try the logger with Jay Jay's recorder.
+1. Jay Jay accepts the collaborator invitation and approves pull request #1; then merge it.
+2. Jay Jay opens his draft pull request (recorder, test setup, CI).
+3. Add automated tests for checks 1-4, using his test setup.
+4. Build the timeline and click-to-jump (check 5).
+5. Join logger and recorder, try a real session, demo on 2026-12-11.
+6. Next version: typing and mouse activity (the client said less privacy is fine and this can wait).
 
 ## Decisions
 - Logger is a separate module on the same page as the recorder.
