@@ -6,6 +6,7 @@ Status: DRAFT, not yet approved.
 Record when someone pastes or leaves the tab during a recorded session, and show those moments on a timeline. This is one piece of a prototype; the recorder is built separately by Jay Jay. "Coding" in this project means labeling text with a codebook, not programming.
 
 ## Interface (its own file, same page as the recorder)
+The logger is exposed on the page as `window.cheatLog`, with these three functions. The recorder calls them as `window.cheatLog?.start()` and `window.cheatLog?.stop()`, so the name must match exactly.
 - `start()`: sets time zero and begins watching. Works once per page load; later calls are ignored. Refresh the page for a new recording. Called when recording actually begins.
 - `stop()`: stops watching.
 - `getEvents()`: returns the events, oldest first.
@@ -42,6 +43,7 @@ Recording and playback, a Clear button, saving pasted text, AI detection, a back
 These are browser signals, not proof of AI use. Switching to another app may not hide the page. Other devices, and pastes in other tabs or inside embedded frames, are not seen.
 
 ## Pending with Jay Jay
-- His recorder calls `start()` and `stop()`.
+- His recorder already calls `window.cheatLog?.start()` and `?.stop()` (his branch, 2026-12-06). Not yet tried against the real logger.
+- His page offers `window.proctor.seekTo(seconds)`. Whether clicking a timeline event uses it to jump the video is undecided.
 - Who builds the combined page.
 - Language and test tools (proposed: plain JavaScript).
