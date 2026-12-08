@@ -9,12 +9,13 @@
 - Logger (`src/cheatLog.js`) and timeline (`src/timeline.js`) are on the page through `index.html` on `feature/cheat-log`, not yet merged. `getEvents` is typed in `src/globals.d.ts`.
 - Automated tests for cheat log checks 1-5 are in `tests/cheatlog.spec.js`. `npm run check` passes locally (lint, type check, 14 tests: 9 recorder and 5 cheat log).
 - The logger and timeline were tried by hand in a browser on a scratch page with fake events. Jay Jay reports he tried his recorder with the logger by hand and it works.
+- A real session with the logger, timeline and recorder together was run on 2026-12-08 on Windows in Brave (real screen share, pastes, switching tabs and minimizing). Pastes and away bars showed correctly on the timeline. A second browser window beside the page was not counted as away, which is a known limit in `SPEC.md`.
 - Not yet covered by automated tests: stop while the page is hidden, empty paste, the timeline's stacking and "+N" grouping, and keyboard focus styling.
 
 ## Next
 1. Open the pull request for `feature/cheat-log`; Jay Jay approves it.
-2. Try a real session with logger, timeline and recorder together; demo on 2026-12-11.
-3. Next version: typing and mouse activity (the client said less privacy is fine and this can wait).
+2. Demo on 2026-12-11.
+3. Next version: also log when the window loses focus (a window beside the page does not hide it), plus typing and mouse activity (the client said less privacy is fine and this can wait).
 
 ## Decisions
 - Logger is a separate module on the same page as the recorder.

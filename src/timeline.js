@@ -8,6 +8,7 @@ const MAX_LANES = 3; // rows of items before the rest collapse into one "+N" but
 const GAP_PCT = 8; // minimum space between items, in % of track width
 const MIN_BAR_PCT = 1.5; // shortest visible away bar, in % of track width
 const ROW_EM = 2.6; // height of one row of items
+const PIN_GAP_EM = 0.4; // space kept between a pin's label and a bar in the lane above
 const EDGE_PCT = 85; // items starting past this point hang to the left of their time
 const NOTE = "Browser signals, not proof of AI use.";
 
@@ -53,6 +54,12 @@ function formatDuration(ms) {
   return sec < 60 ? `${sec} s` : formatTime(ms);
 }
 
+// Time away as shown: the difference between its two shown (whole-second) times,
+// so the numbers always add up. The stored milliseconds are not changed.
+function shownAwayMs(event) {
+  return (Math.floor(event.endMs / 1000) - Math.floor(event.timeMs / 1000)) * 1000;
+}
+
 function plural(n, word) {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
@@ -62,7 +69,7 @@ function describe(event) {
   if (event.type === "paste") {
     return `Paste at ${formatTime(event.timeMs)}, ${event.chars} chars`;
   }
-  return `Away from ${formatTime(event.timeMs)} to ${formatTime(event.endMs)} (${formatDuration(event.durationMs)} away)`;
+  return `Away from ${formatTime(event.timeMs)} to ${formatTime(event.endMs)} (${formatDuration(shownAwayMs(event))} away)`;
 }
 
 // Full detail for a track item, which may be a "+N" group.
@@ -75,7 +82,7 @@ function describeUnit(unit, sorted) {
 function shortLabel(unit, sorted) {
   if (unit.kind === "more") return `+${unit.members.length}`;
   const event = sorted[unit.members[0]];
-  return event.type === "paste" ? `${event.chars} chars` : formatDuration(event.durationMs);
+  return event.type === "paste" ? `${event.chars} chars` : formatDuration(shownAwayMs(event));
 }
 
 // "2 pastes, 1 time away (18 s)"
@@ -85,7 +92,7 @@ function summaryText(sorted) {
   const aways = sorted.filter((e) => e.type === "away");
   const pasteText = plural(pastes, "paste");
   if (aways.length === 0) return `${pasteText}, no time away`;
-  const total = aways.reduce((sum, e) => sum + e.durationMs, 0);
+  const total = aways.reduce((sum, e) => sum + shownAwayMs(e), 0);
   return `${pasteText}, ${plural(aways.length, "time")} away (${formatDuration(total)})`;
 }
 
@@ -220,7 +227,7 @@ function makeTick(t, total) {
 function fillItem(btn, unit, sorted) {
   if (unit.kind === "paste") {
     btn.classList.add("cw-tl-pin");
-    btn.style.height = `${ROW_EM}em`;
+    btn.style.height = `${ROW_EM - PIN_GAP_EM}em`;
     if (unit.pct > EDGE_PCT) btn.classList.add("cw-tl-right");
     btn.append(el("span", "cw-tl-label", shortLabel(unit, sorted)), el("span", "cw-tl-stem"));
   } else if (unit.kind === "away") {

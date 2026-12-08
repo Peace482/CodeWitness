@@ -132,7 +132,8 @@ test('5. The timeline shows every event in order, and clicking one seeks the vid
   const events = await page.evaluate(() => window.cheatLog.getEvents());
   expect(events.map((e) => e.type)).toEqual(['paste', 'away']);
   const [paste, away] = events;
-  const awaySecs = Math.floor(away.durationMs / 1000);
+  // Time away as shown: end seconds (rounded down) minus start seconds (rounded down), same as the timeline.
+  const awaySecs = Math.floor(away.endMs / 1000) - Math.floor(away.timeMs / 1000);
 
   // Summary and note above the track.
   await expect(page.locator('#timeline .cw-tl-summary')).toHaveText(`1 paste, 1 time away (${awaySecs} s)`);
