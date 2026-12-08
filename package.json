@@ -1,0 +1,24 @@
+{
+  "name": "codewitness",
+  "version": "1.0.0",
+  "description": "CodeWitness prototype: records a browser session and logs pastes and tab switches",
+  "scripts": {
+    "start": "node serve.js",
+    "test": "playwright test",
+    "lint": "eslint .",
+    "typecheck": "tsc -p .",
+    "check": "npm run lint && npm run typecheck && npm test"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "typescript": "^7.0.2"
+  },
+  "type": "module"
+}

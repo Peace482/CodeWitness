@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CodeWitness · Session recorder</title>
+  <style>
+    :root {
+      --paper: #f5f4f0;
+      --card: #ffffff;
+      --ink: #15171b;
+      --ink-2: #4a4f58;
+      --muted: #868b94;
+      --line: #e4e2dc;
+      --rec: #c4162e;
+      --rec-soft: #fbe9eb;
+      --ok: #1d7a46;
+      --ok-soft: #e7f4ec;
+      --stage: #101215;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { margin: 0; }
+    body {
+      font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      -webkit-font-smoothing: antialiased;
+    }
+    button { font: inherit; cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
+
+    /* ---------- Top bar ---------- */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 14px 28px; background: var(--card); border-bottom: 1px solid var(--line);
+      position: sticky; top: 0; z-index: 5;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .mark {
+      width: 30px; height: 30px; border-radius: 8px; background: var(--ink); color: #fff;
+      display: grid; place-items: center; font-weight: 700; font-size: 13px; letter-spacing: .02em;
+    }
+    .brand h1 { font-size: 16px; margin: 0; letter-spacing: -.01em; }
+    .brand p { font-size: 12.5px; margin: 0; color: var(--muted); }
+    .rec-pill {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
+      background: #f0efea; color: var(--muted);
+    }
+    .rec-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    body[data-stage="recording"] .rec-pill { background: var(--rec-soft); color: var(--rec); }
+    body[data-stage="recording"] .rec-pill .dot { animation: pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .25; } }
+
+    /* ---------- Steps ---------- */
+    .steps {
+      display: flex; gap: 8px; list-style: none; padding: 0; margin: 0 0 22px;
+      counter-reset: step;
+    }
+    .steps li {
+      counter-increment: step; display: flex; align-items: center; gap: 8px;
+      font-size: 13.5px; color: var(--muted); padding-right: 22px; position: relative;
+    }
+    .steps li:not(:last-child)::after {
+      content: ""; position: absolute; right: 6px; top: 50%; width: 10px; height: 1px; background: var(--line);
+    }
+    .steps li::before {
+      content: counter(step); width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+      font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--card);
+    }
+    body[data-stage="setup"] .steps li[data-step="setup"],
+    body[data-stage="recording"] .steps li[data-step="recording"],
+    body[data-stage="review"] .steps li[data-step="review"] { color: var(--ink); font-weight: 600; }
+    body[data-stage="setup"] .steps li[data-step="setup"]::before,
+    body[data-stage="recording"] .steps li[data-step="recording"]::before,
+    body[data-stage="review"] .steps li[data-step="review"]::before { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+    /* ---------- Layout ---------- */
+    main { max-width: 1240px; margin: 0 auto; padding: 26px 28px 40px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; align-items: start; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+    .label {
+      font-size: 11.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--muted);
+      margin: 0 0 10px;
+    }
+
+    /* ---------- Stage (screen) ---------- */
+    .stage {
+      background: var(--stage); border-radius: var(--radius); aspect-ratio: 16 / 9; overflow: hidden;
+      position: relative; display: grid; place-items: center;
+    }
+    .stage video { width: 100%; height: 100%; object-fit: contain; display: block; background: var(--stage); }
+    .stage-empty { color: #b9bdc4; text-align: center; padding: 24px; max-width: 420px; }
+    .stage-empty strong { display: block; color: #fff; font-size: 17px; margin-bottom: 6px; font-weight: 600; }
+    .stage-empty span { font-size: 14px; }
+    .live-dot { display: block; width: 14px; height: 14px; margin: 0 auto 14px; border-radius: 50%;
+      background: var(--rec); box-shadow: 0 0 0 6px rgba(196,22,46,.25); animation: pulse 1.4s ease-in-out infinite; }
+    .stage-tag {
+      position: absolute; top: 12px; left: 12px; font-size: 12px; font-weight: 600; padding: 4px 10px;
+      border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; backdrop-filter: blur(4px);
+    }
+
+    /* ---------- Controls ---------- */
+    .controls { display: flex; align-items: center; gap: 14px; margin: 16px 0 0; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 10px;
+      border: 1px solid var(--line); background: var(--card); color: var(--ink); font-weight: 600;
+      transition: transform .05s ease, background .15s ease, opacity .15s ease;
+    }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: .4; }
+    .btn-rec { background: var(--rec); border-color: var(--rec); color: #fff; }
+    .btn-rec::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #fff; }
+    .btn-rec:hover:not(:disabled) { background: #a91227; }
+    .btn-stop::before { content: ""; width: 9px; height: 9px; border-radius: 2px; background: var(--ink); }
+    /* Only the button that makes sense at each step is shown. */
+    body[data-stage="setup"] #stop,
+    body[data-stage="recording"] #record,
+    body[data-stage="review"] #record,
+    body[data-stage="review"] #stop { display: none; }
+    #status { color: var(--ink-2); font-size: 14px; flex: 1 1 260px; }
+    #status[data-state="error"] { color: var(--rec); font-weight: 500; }
+    #status[data-state="recording"] { color: var(--rec); font-weight: 600; }
+
+    /* ---------- Timeline ---------- */
+    #timeline-slot { margin-top: 22px; padding: 18px 20px; }
+    #timeline { min-height: 56px; }
+    /* Placeholder only; the cheat log's timeline replaces it and gets the full width. */
+    .timeline-placeholder { color: var(--muted); font-size: 14px; min-height: 56px; display: grid; place-items: center;
+      border: 1px dashed var(--line); border-radius: 10px; }
+
+    /* ---------- Side rail ---------- */
+    .rail { display: grid; gap: 16px; }
+    .rail .card { padding: 16px; }
+    .cam { border-radius: 10px; overflow: hidden; background: var(--stage); aspect-ratio: 4 / 3; }
+    .cam video { width: 100%; height: 100%; object-fit: cover; display: block; transform: scaleX(-1); }
+    .cam #camera-video { transform: none; }
+    .checks { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+    .checks li {
+      display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ink-2);
+      padding: 9px 12px; border-radius: 10px; background: #f7f6f2;
+    }
+    .checks li::before {
+      content: ""; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #c9c7c0; flex: none;
+    }
+    .checks li[data-ok="true"] { background: var(--ok-soft); color: var(--ok); font-weight: 500; }
+    .checks li[data-ok="true"]::before {
+      border: none; background: var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat;
+    }
+    .checks li[data-ok="false"] { background: var(--rec-soft); color: var(--rec); font-weight: 500; }
+    .checks li[data-ok="false"]::before { border-color: var(--rec); }
+    .notice p { margin: 0 0 8px; font-size: 13.5px; color: var(--ink-2); }
+    .notice ul { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--ink-2); }
+    .notice li { margin: 2px 0; }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .topbar, main { padding-left: 16px; padding-right: 16px; }
+      .steps { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body data-stage="setup">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">CW</div>
+      <div>
+        <h1>CodeWitness</h1>
+        <p>Session recorder · prototype</p>
+      </div>
+    </div>
+    <div class="rec-pill" role="status" aria-live="polite">
+      <span class="dot" aria-hidden="true"></span>
+      <span id="rec-label">Not recording</span>
+      <span id="timer">0:00</span>
+    </div>
+  </header>
+
+  <main>
+    <ol class="steps" aria-label="Session steps">
+      <li data-step="setup">Check setup</li>
+      <li data-step="recording">Record session</li>
+      <li data-step="review">Review</li>
+    </ol>
+
+    <div class="layout">
+      <section aria-label="Screen">
+        <div class="stage">
+          <div class="stage-empty" id="stage-empty">
+            <strong>Your screen appears here</strong>
+            <span>Allow the camera and microphone, then press Record and choose <em>Entire screen</em>.</span>
+          </div>
+          <div class="stage-empty" id="stage-live" hidden>
+            <span class="live-dot" aria-hidden="true"></span>
+            <strong>Your screen is being recorded</strong>
+            <span>Carry on with your task. The recording plays back here when you press Stop.</span>
+          </div>
+          <section id="playback" hidden>
+            <video id="screen-video" controls muted playsinline></video>
+          </section>
+          <span class="stage-tag" id="stage-tag" hidden></span>
+        </div>
+
+        <div class="controls">
+          <button id="record" class="btn btn-rec" disabled>Record</button>
+          <button id="stop" class="btn btn-stop" disabled>Stop</button>
+          <span id="status" data-state="idle">Starting…</span>
+        </div>
+
+        <!-- The cheat log's timeline mounts here. See README, "Handoff to the cheat log". -->
+        <section id="timeline-slot" class="card">
+          <h2 class="label">Timeline</h2>
+          <div id="timeline"><div class="timeline-placeholder">Pastes and tab switches will appear here.</div></div>
+        </section>
+      </section>
+
+      <aside class="rail">
+        <section class="card">
+          <h2 class="label">Camera</h2>
+          <div class="cam">
+            <video id="camera-preview" autoplay muted playsinline></video>
+            <video id="camera-video" playsinline hidden></video>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="label">Setup</h2>
+          <ul class="checks" aria-label="Pre-start check">
+            <li id="check-camera">Camera</li>
+            <li id="check-mic">Microphone</li>
+            <li id="check-screen">Screen: shared when you press Record</li>
+          </ul>
+        </section>
+
+        <section class="card notice">
+          <h2 class="label">What is recorded</h2>
+          <p>Only while the session is running:</p>
+          <ul>
+            <li>Your entire screen</li>
+            <li>Your camera and microphone</li>
+            <li>Pastes and tab switches (counts only, never the pasted text)</li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
