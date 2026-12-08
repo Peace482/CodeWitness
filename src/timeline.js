@@ -21,6 +21,8 @@ const STYLE = `
 .cw-tl-tick::before { content: ""; position: absolute; left: 0; top: -0.35em; height: 0.35em; border-left: 1px solid #888; }
 .cw-tl-tick-label { position: absolute; left: 0; top: 0.2em; font-size: 0.8em; color: #666; white-space: nowrap; }
 .cw-tl-item { position: absolute; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; white-space: nowrap; cursor: pointer; }
+.cw-tl-pin { margin-left: -1px; }
+.cw-tl-pin.cw-tl-right { transform: translateX(-100%); margin-left: 1px; }
 .cw-tl-pin { display: flex; flex-direction: column; align-items: flex-start; }
 .cw-tl-pin.cw-tl-right { align-items: flex-end; }
 .cw-tl-label { font-size: 0.8em; line-height: 1.2; padding: 0 0.2em; }
@@ -29,10 +31,12 @@ const STYLE = `
 .cw-tl-more { height: 1.4em; box-sizing: border-box; padding: 0 0.3em; border: 1px dashed #555; background: #fff; font-size: 0.8em; line-height: 1.3em; }
 .cw-tl-tip { display: none; position: absolute; top: 0; padding: 0.25em 0.5em; border-radius: 4px; background: #222; color: #fff; font-size: 0.8em; white-space: nowrap; pointer-events: none; z-index: 1; }
 .cw-tl-tip.cw-tl-tip-on { display: block; }
-.cw-tl-selected { outline: 2px solid #111; outline-offset: 2px; font-weight: 700; }
-.cw-tl-item:focus-visible, .cw-tl-list button:focus-visible { outline: 2px solid #333; outline-offset: 2px; }
+.cw-tl-item.cw-tl-selected, .cw-tl-list button.cw-tl-selected { background: #222; color: #fff; font-weight: 700; outline: none; }
+.cw-tl-pin.cw-tl-selected { background: none; color: inherit; font-weight: inherit; }
+.cw-tl-pin.cw-tl-selected .cw-tl-label { background: #222; color: #fff; font-weight: 700; }
 .cw-tl-list { margin: 0.8em 0 0; padding-left: 1.4em; }
 .cw-tl-list button { margin: 0; padding: 0.1em 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; text-decoration: underline; cursor: pointer; }
+.cw-tl-item:focus-visible, .cw-tl-list button:focus-visible { outline: 2px dotted #222; outline-offset: 2px; }
 `;
 
 // ---- Text ----

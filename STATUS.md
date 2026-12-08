@@ -10,7 +10,7 @@
 1. Jay Jay accepts the collaborator invitation and approves pull request #1; then merge it.
 2. Jay Jay opens his draft pull request (recorder, test setup, CI).
 3. Add automated tests for checks 1-4, using his test setup.
-4. Build the timeline and click-to-jump (check 5). Code written in `src/timeline.js` (not committed); not yet tried in a browser or with Jay Jay's recorder, and no automated tests exist for it.
+4. Build the timeline and click-to-jump (check 5). The timeline is committed on `feature/cheat-log` and was tried by hand in a browser on a scratch page with fake events. It has not yet been tried with Jay Jay's recorder, and no automated tests exist for it.
 5. Join logger and recorder, try a real session, demo on 2026-12-11.
 6. Next version: typing and mouse activity (the client said less privacy is fine and this can wait).
 
