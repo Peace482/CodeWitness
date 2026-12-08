@@ -2,6 +2,10 @@
 interface CheatLog {
   start(): void;
   stop(): void;
+  getEvents(): Array<
+    | { type: 'paste'; timeMs: number; chars: number }
+    | { type: 'away'; timeMs: number; endMs: number; durationMs: number }
+  >;
 }
 
 interface Window {

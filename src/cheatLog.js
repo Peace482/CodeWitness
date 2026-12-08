@@ -26,6 +26,7 @@ function closeAway(endMs) {
 }
 
 // Each entry: [target, event name, handler]. Add new event sources here.
+/** @type {Array<[EventTarget, string, (e: any) => void]>} */
 const listeners = [
   [
     document,

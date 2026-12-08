@@ -1,6 +1,6 @@
 # SPEC: Cheat log (Level 1)
 
-Status: DRAFT, not yet approved.
+Status: approved by the client on 2026-12-06.
 
 ## Goal
 Record when someone pastes or leaves the tab during a recorded session, and show those moments on a timeline. This is one piece of a prototype; the recorder is built separately by Jay Jay. "Coding" in this project means labeling text with a codebook, not programming.
@@ -21,6 +21,8 @@ Outputs, with times in milliseconds since `start()`:
 - `{ type: "away", timeMs, endMs, durationMs }` (`timeMs` is when the tab was left, `endMs` when it was shown again)
 
 A timeline shows a paste as a marker with its character count, and an away event as one bar from its beginning to its end, labeled with both times and the time away. Clicking an event jumps the recording to that moment, using the recorder's `window.proctor.seekTo(seconds)`. For an away event it jumps to its beginning.
+
+As built in `src/timeline.js`: a one-line summary sits above the track (for example "2 pastes, 1 time away (18 s)", or "No pastes, no time away" with no events), followed by the note "Browser signals, not proof of AI use." Below the track is a list of every event in time order, each clickable in the same way as its item on the track.
 
 The log is kept in memory only. Keep storage inside the logger so it can be changed later.
 
