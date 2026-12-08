@@ -1,0 +1,29 @@
+name: Tests
+on:
+  pull_request:
+  # Every branch, so a fork runs the checks on its own branches too.
+  push:
+jobs:
+  checks:
+    # Windows too: the coders' and our own laptops run it, and a Windows-only bug slipped through once.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ matrix.os }}
+          path: playwright-report/

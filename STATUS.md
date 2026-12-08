@@ -4,12 +4,13 @@
 - Public GitHub repository created.
 - `SPEC.md` drafted for the cheat log (awaiting client approval).
 - Project instruction files cleaned up.
+- Recorder built on `feature/recorder` (Jay Jay): screen, camera and mic with playback, camera/mic check before Record, recording indicator. Draft recorder spec added to `SPEC.md`. Tested by hand on Windows with a real camera.
+- Tests (Playwright), linting (ESLint), type checks (TypeScript on plain JavaScript) and CI on Linux and Windows set up.
 
 ## Next
-1. First commit and push.
-2. Protect `main` and add the teammate.
-3. Set up tests, linting, type checks and CI.
-4. Build the logger and timeline on a branch.
+1. Protect `main` and add the teammate as a collaborator.
+2. Review and merge the recorder pull request; approve the recorder spec.
+3. Build the logger and timeline on a branch, using the same test setup.
 
 ## Decisions
 - Logger is a separate module on the same page as the recorder.
@@ -18,4 +19,4 @@
 ## Later
 - Keep every recording attempt.
 
-No application code yet.
+Run locally: `npm install`, `npm start`, open http://localhost:8080. Checks: `npm run check`.

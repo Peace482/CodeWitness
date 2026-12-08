@@ -49,3 +49,46 @@ These are browser signals, not proof of AI use. Switching to another app may not
 - His page offers `window.proctor.seekTo(seconds)`, used for click-to-jump (decided 2026-12-06).
 - Who builds the combined page.
 - Language and test tools (proposed: plain JavaScript).
+
+---
+
+# SPEC: Recorder (Level 1)
+
+Status: DRAFT, not yet approved. Built by Jay Jay.
+
+## Goal
+Record the coder's entire screen, camera and microphone during a session, and play the session back after Stop. The cheat log above runs on the same page and is started and stopped by the recorder.
+
+## Interface
+- Calls the cheat log's `start()` the moment recording begins and `stop()` when it ends. The cheat log is expected at `window.cheatLog` (name to confirm).
+- Announces `recording:started` (`{ startedAt }`, a `performance.now()` value) and `recording:stopped` (`{ durationMs }`) on `window`.
+- `proctor.seekTo(seconds)` moves the playback to that second, for clicking an event on the timeline.
+- The timeline mounts in `<div id="timeline">`.
+
+## Inputs and outputs
+Inputs: the camera and microphone (asked for as the page opens) and the entire screen (chosen when Record is pressed).
+
+Outputs: a screen recording and a camera-plus-microphone recording, started and stopped together, played back in sync after Stop. Recordings are kept in the browser only.
+
+## Acceptance checks (each has an automated test)
+1. Record captures screen, camera and mic together; a recording indicator with a running timer stays visible, and the live screen is not shown (showing it would record itself over and over).
+2. Stop gives a playable recording with a real length.
+3. Camera and screen playback stay in sync within 0.3 s after a jump.
+4. The cheat log can plug in: the two events fire, and `proctor.seekTo()` moves the playback.
+5. Ending the share from the browser's own "Stop sharing" stops cleanly and still shows playback.
+6. One recording per page; the cheat log's `start()` and `stop()` are called; after Stop the page says to refresh to record again.
+7. The page asks for camera and mic as it opens; Record stays off until both are connected.
+8. A blocked or missing camera or mic is explained in plain language, and Record stays off.
+9. http://localhost:8080 serves the page on Windows, Mac and Linux; CI runs on Linux and Windows.
+
+Tests use Chrome's fake camera and microphone and a synthetic screen. Also run a real session by hand before the demo (done on Windows on 2026-12-06).
+
+## Edge cases
+- The coder shares a window or tab instead of the entire screen: not yet rejected (next level).
+- A crash or closed tab loses the recording (no chunked upload yet).
+
+## Not included
+Uploading or storing recordings, chunked saving, low frame rate, pause, whole-screen enforcement, a separate reviewer page.
+
+## Limits
+Chrome and Edge on a computer. Phones cannot share their screen.
