@@ -13,7 +13,7 @@
 - Not yet covered by automated tests: stop while the page is hidden, empty paste, the timeline's stacking and "+N" grouping, and keyboard focus styling.
 
 ## Next
-1. Open the pull request for `feature/cheat-log`; Jay Jay approves it.
+1. Jay Jay reviews and approves the open pull request for `feature/cheat-log`.
 2. Demo on 2026-12-11.
 3. Next version: also log when the window loses focus (a window beside the page does not hide it), plus typing and mouse activity (the client said less privacy is fine and this can wait).
 

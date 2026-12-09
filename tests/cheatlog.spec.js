@@ -174,3 +174,31 @@ test('5. The timeline shows every event in order, and clicking one seeks the vid
   const t = await page.$eval('#screen-video', (v) => v.currentTime);
   expect(Math.abs(t - away.timeMs / 1000)).toBeLessThan(0.1);
 });
+
+// Extra check, not one of the five in SPEC.md: a crowded track must not draw the "+N" button over a pin label or a bar.
+test('Extra. The "+N" button never overlaps a pin label or a bar', async ({ page }) => {
+  await page.evaluate(() => {
+    const events = [{ type: 'away', timeMs: 10000, endMs: 14000, durationMs: 4000 }];
+    for (let i = 0; i < 10; i++) events.push({ type: 'paste', timeMs: 30000 + i * 300, chars: 22 });
+    window.cheatLog.getEvents = () => events.map((e) => ({ ...e }));
+    window.dispatchEvent(new CustomEvent('recording:stopped', { detail: { durationMs: 90000 } }));
+  });
+  await expect(page.locator('#timeline button.cw-tl-more')).toHaveCount(1);
+
+  const boxes = await page.evaluate(() => {
+    const box = (el) => {
+      const r = el.getBoundingClientRect();
+      return { l: r.left, r: r.right, t: r.top, b: r.bottom };
+    };
+    return {
+      more: box(document.querySelector('#timeline .cw-tl-more')),
+      others: [
+        ...[...document.querySelectorAll('#timeline .cw-tl-pin .cw-tl-label')].map(box),
+        ...[...document.querySelectorAll('#timeline .cw-tl-bar')].map(box),
+      ],
+    };
+  });
+  const overlaps = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+  expect(boxes.others.length).toBeGreaterThan(0);
+  for (const other of boxes.others) expect(overlaps(boxes.more, other)).toBe(false);
+});

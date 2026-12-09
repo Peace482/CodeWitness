@@ -246,7 +246,8 @@ function makeItem(unit, ctx) {
   btn.type = "button";
   btn.setAttribute("aria-label", describeUnit(unit, ctx.sorted));
   btn.style.left = `${unit.pct}%`;
-  btn.style.bottom = `${unit.lane * ROW_EM}em`;
+  // A percentage of the stage, not em: pins and bars have different font sizes, so an em offset puts them in different slots.
+  btn.style.bottom = `${(unit.lane / ctx.rows) * 100}%`;
   fillItem(btn, unit, ctx.sorted);
 
   btn.addEventListener("mouseenter", () => showTip(ctx.tip, unit, ctx.sorted));
@@ -264,6 +265,7 @@ function buildTrack(units, total, ctx) {
   const stage = el("div", "cw-tl-stage");
   const rows = units.reduce((max, unit) => Math.max(max, unit.lane + 1), 0);
   stage.style.height = `${rows * ROW_EM}em`;
+  ctx.rows = rows;
 
   ctx.tip = el("div", "cw-tl-tip");
   ctx.tip.setAttribute("role", "tooltip");
@@ -314,7 +316,7 @@ function render(root, events, durationMs) {
   const total = totalLength(sorted, durationMs);
   const units = placeUnits(toItems(sorted, total));
   const controls = [];
-  const ctx = { sorted, controls, pick: makePick(sorted, controls), tip: null };
+  const ctx = { sorted, controls, pick: makePick(sorted, controls), tip: null, rows: 0 };
 
   const wrap = el("div", "cw-tl");
   wrap.append(el("p", "cw-tl-summary", summaryText(sorted)), el("p", "cw-tl-note", NOTE));
