@@ -10,6 +10,7 @@
 - Automated tests for cheat log checks 1-5 are in `tests/cheatlog.spec.js`. `npm run check` passes locally (lint, type check, 14 tests: 9 recorder and 5 cheat log).
 - The logger and timeline were tried by hand in a browser on a scratch page with fake events. Jay Jay reports he tried his recorder with the logger by hand and it works.
 - A real session with the logger, timeline and recorder together was run on 2026-12-08 on Windows in Brave (real screen share, pastes, switching tabs and minimizing). Pastes and away bars showed correctly on the timeline. A second browser window beside the page was not counted as away, which is a known limit in `SPEC.md`.
+- Experiment on `experiment/window-focus` (not merged, not for the 2026-12-11 demo): an away event also starts when the window loses focus, such as a window beside the page, and ends when the page is visible and focused again. Automated tests use simulated focus and blur only, so it has not been tried in a real browser.
 - Not yet covered by automated tests: stop while the page is hidden, empty paste, the timeline's stacking and "+N" grouping, and keyboard focus styling.
 
 ## Next
