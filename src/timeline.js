@@ -7,6 +7,7 @@ const TICK_STEPS_MS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600].map((
 const MAX_LANES = 3; // rows of items before the rest collapse into one "+N" button
 const GAP_PCT = 8; // minimum space between items, in % of track width
 const MIN_BAR_PCT = 1.5; // shortest visible away bar, in % of track width
+const BAR_GAP_PCT = 0.5; // minimum space between two away bars in the same row, in % of track width
 const ROW_EM = 2.6; // height of one row of items
 const PIN_GAP_EM = 0.4; // space kept between a pin's label and a bar in the lane above
 const EDGE_PCT = 85; // items starting past this point hang to the left of their time
@@ -149,7 +150,7 @@ function toItems(sorted, total) {
 
 // Put each item in the first lane where it does not crowd the item before it.
 // Returns the items that did not fit in any lane.
-function assignLanes(items) {
+function assignLanes(items, firstLane = 0) {
   const laneEnds = []; // right edge of the last item in each lane, in %
   const overflow = [];
   for (const item of items) {
@@ -159,28 +160,45 @@ function assignLanes(items) {
       overflow.push(item);
       continue;
     }
-    item.lane = lane;
+    item.lane = firstLane + lane;
     laneEnds[lane] = item.endPct;
   }
   return overflow;
 }
 
-// One "+N" item standing in for the events that did not fit.
-function moreUnit(overflow) {
+// Away bars go in their own rows and are never grouped. A bar takes the first row where it does not touch
+// the bar before it. Returns how many rows were used.
+function assignBarRows(bars) {
+  const rowEnds = []; // right edge of the last bar in each row, in %
+  for (const bar of bars) {
+    let row = rowEnds.findIndex((end) => bar.pct >= end + BAR_GAP_PCT);
+    if (row === -1) row = rowEnds.push(0) - 1;
+    bar.lane = row;
+    rowEnds[row] = bar.endPct;
+  }
+  return rowEnds.length;
+}
+
+// One "+N" item standing in for the pastes that did not fit. Only pastes are ever grouped.
+function moreUnit(overflow, lane) {
   const first = overflow[0];
   return {
     kind: "more",
     members: overflow.flatMap((item) => item.members),
     pct: first.pct,
     endPct: first.pct,
-    lane: MAX_LANES,
+    lane,
   };
 }
 
+// Bars take the lowest rows, pins sit above them, and "+N" sits above the pins.
 function placeUnits(items) {
-  const overflow = assignLanes(items);
+  const bars = items.filter((item) => item.kind === "away");
+  const pins = items.filter((item) => item.kind !== "away");
+  const barRows = assignBarRows(bars);
+  const overflow = assignLanes(pins, barRows);
   const units = items.filter((item) => item.lane !== -1);
-  if (overflow.length > 0) units.push(moreUnit(overflow));
+  if (overflow.length > 0) units.push(moreUnit(overflow, barRows + MAX_LANES));
   return units;
 }
 
