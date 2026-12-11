@@ -3,7 +3,7 @@
 Status: approved by the client on 2026-12-06.
 
 ## Goal
-Record when someone pastes or leaves the tab during a recorded session, and show those moments on a timeline. This is one piece of a prototype; the recorder is built separately by Jay Jay. "Coding" in this project means labeling text with a codebook, not programming.
+Record when someone pastes, or leaves the page (switches tab, or clicks into another window), during a recorded session, and show those moments on a timeline. This is one piece of a prototype; the recorder is built separately by Jay Jay. "Coding" in this project means labeling text with a codebook, not programming.
 
 ## Interface (its own file, same page as the recorder)
 The logger is exposed on the page as `window.cheatLog`, with these three functions. The recorder calls them as `window.cheatLog?.start()` and `window.cheatLog?.stop()`, so the name must match exactly.
@@ -14,11 +14,13 @@ The logger is exposed on the page as `window.cheatLog`, with these three functio
 The timeline is drawn inside `<div id="timeline">` on the recorder's page (named in Jay Jay's recorder spec).
 
 ## Inputs and outputs
-Inputs: paste events anywhere on the page, and the browser's page visibility changes.
+Inputs: paste events anywhere on the page, the browser's page visibility changes, and the window gaining or losing focus.
 
 Outputs, with times in milliseconds since `start()`:
 - `{ type: "paste", timeMs, chars }`
-- `{ type: "away", timeMs, endMs, durationMs }` (`timeMs` is when the tab was left, `endMs` when it was shown again)
+- `{ type: "away", timeMs, endMs, durationMs }` (`timeMs` is when the page was first left, `endMs` when it was both shown and in focus again)
+
+The page counts as away when it is hidden or the window has lost focus. One away event covers both, so a tab switch that triggers both signals is logged once.
 
 A timeline shows a paste as a marker with its character count, and an away event as one bar from its beginning to its end, labeled with both times and the time away. Clicking an event jumps the recording to that moment, using the recorder's `window.proctor.seekTo(seconds)`. For an away event it jumps to its beginning.
 
@@ -32,11 +34,13 @@ The log is kept in memory only. Keep storage inside the logger so it can be chan
 3. Nothing is logged before `start()` or after `stop()`.
 4. Calling `start()` again, during or after a recording, changes nothing.
 5. The timeline shows every event in time order with its detail; an away event shows its beginning and end. Clicking an event calls `window.proctor.seekTo` with that event's time in seconds.
+6. Clicking into a window beside the page shows up as time away: when the window loses focus after `start()` and gets it back, one away event is logged with the correct `timeMs`, `endMs` and `durationMs`. If the page is also hidden in between, it is still one event, from the first signal to the last.
 
 Tests simulate browser events. Also try a real paste and tab switch by hand before the demo.
 
 ## Edge cases
-- `stop()` while the page is hidden: the away event ends at the stop time.
+- `stop()` while the page is hidden or the window is unfocused: the away event ends at the stop time.
+- `start()` while the page is already hidden or unfocused: the away begins at `start()` (time zero) and ends when the page is both shown and in focus again, or at `stop()`. One away event covers it.
 - Zero-length or non-text paste: logged with `chars: 0`.
 - A refresh or closed tab loses the log.
 
@@ -44,7 +48,7 @@ Tests simulate browser events. Also try a real paste and tab switch by hand befo
 Recording and playback, a Clear button, saving pasted text, AI detection, a backend or database.
 
 ## Limits
-These are browser signals, not proof of AI use. Switching to another app may not hide the page. Other devices, and pastes in other tabs or inside embedded frames, are not seen.
+These are browser signals, not proof of AI use. Switching to another app may not hide the page, but it usually takes focus away, which is counted as away. Moving focus to the browser's own controls (address bar, menus, developer tools, the Stop sharing bar, file or print dialogs) may also be counted as away. Right after Record, the screen picker and the browser's "sharing your screen" notification may hold focus, so the time until the page is in focus again can be logged as away, starting at time zero. Other devices, and pastes in other tabs or inside embedded frames, are not seen.
 
 ## Pending with Jay Jay
 - His recorder already calls `window.cheatLog?.start()` and `?.stop()` (his branch, 2026-12-06). Not yet tried against the real logger.
