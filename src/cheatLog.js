@@ -60,7 +60,8 @@ function start() {
   used = true;
   running = true;
   t0 = performance.now();
-  awayNow = isAway(); // already away at start(): no event until the page is back and away again
+  awayNow = isAway();
+  if (awayNow) awayStart = 0; // already away at start(): the away begins at time zero
   for (const [target, name, handler] of listeners) {
     target.addEventListener(name, handler, true);
   }

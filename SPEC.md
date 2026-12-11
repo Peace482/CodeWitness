@@ -40,7 +40,7 @@ Tests simulate browser events. Also try a real paste and tab switch by hand befo
 
 ## Edge cases
 - `stop()` while the page is hidden or the window is unfocused: the away event ends at the stop time.
-- `start()` while the page is already hidden or unfocused: no away event is logged for that time; the next one begins when the page has been shown and focused and is then left again.
+- `start()` while the page is already hidden or unfocused: the away begins at `start()` (time zero) and ends when the page is both shown and in focus again, or at `stop()`. One away event covers it.
 - Zero-length or non-text paste: logged with `chars: 0`.
 - A refresh or closed tab loses the log.
 
@@ -48,7 +48,7 @@ Tests simulate browser events. Also try a real paste and tab switch by hand befo
 Recording and playback, a Clear button, saving pasted text, AI detection, a backend or database.
 
 ## Limits
-These are browser signals, not proof of AI use. Switching to another app may not hide the page, but it usually takes focus away, which is counted as away. Moving focus to the browser's own controls (address bar, menus, developer tools, the Stop sharing bar, file or print dialogs) may also be counted as away. Other devices, and pastes in other tabs or inside embedded frames, are not seen.
+These are browser signals, not proof of AI use. Switching to another app may not hide the page, but it usually takes focus away, which is counted as away. Moving focus to the browser's own controls (address bar, menus, developer tools, the Stop sharing bar, file or print dialogs) may also be counted as away. Right after Record, the screen picker and the browser's "sharing your screen" notification may hold focus, so the time until the page is in focus again can be logged as away, starting at time zero. Other devices, and pastes in other tabs or inside embedded frames, are not seen.
 
 ## Pending with Jay Jay
 - His recorder already calls `window.cheatLog?.start()` and `?.stop()` (his branch, 2026-12-06). Not yet tried against the real logger.

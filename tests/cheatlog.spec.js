@@ -288,57 +288,106 @@ test('6. Clicking into a window beside the page shows up as time away', async ({
   expect(r.afterStop).toEqual(r.atStop);
 });
 
-// Extra check, not one of the six in SPEC.md: starting while the window is already away.
-test('Extra. Starting while the window is already away logs nothing, and the later return is harmless', async ({ page }) => {
+// Extra check, not one of the six in SPEC.md: the window is unfocused when start() runs
+// (for example the screen picker or sharing notification holds focus after Record).
+test('Extra. Starting while the window is unfocused logs one away from time zero to the return', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (err) => errors.push(err.message));
   const r = await page.evaluate(async () => {
     const wait = (ms) => new Promise((res) => setTimeout(res, ms));
-    window.__setFocus(false); // away before start()
+    window.__setFocus(false); // unfocused before start()
     window.cheatLog.start();
     const t0 = performance.now();
     const afterStart = window.cheatLog.getEvents();
 
+    // Hidden and shown again while still unfocused: still the same open away.
     window.__setVisibility('hidden');
     await wait(100);
-    window.__setVisibility('visible'); // still unfocused, so still away
+    window.__setVisibility('visible');
     const afterShow = window.cheatLog.getEvents();
 
-    window.__setFocus(true); // return with no open event: must not throw or log
+    await wait(200);
+    window.__setFocus(true); // the page gets focus back: one event from time zero
+    const focus = performance.now();
     const afterReturn = window.cheatLog.getEvents();
 
-    // The logger is not stuck: a later normal blur and focus is logged.
+    // The logger is not stuck: a later normal blur and focus is logged as its own event.
     await wait(100);
     window.__setFocus(false);
     const blur = performance.now();
     await wait(300);
     window.__setFocus(true);
-    const focus = performance.now();
-    return { t0, afterStart, afterShow, afterReturn, later: window.cheatLog.getEvents(), blur, focus };
+    const focus2 = performance.now();
+    return { t0, afterStart, afterShow, afterReturn, focus, later: window.cheatLog.getEvents(), blur, focus2 };
   });
 
   expect(r.afterStart).toEqual([]);
   expect(r.afterShow).toEqual([]);
-  expect(r.afterReturn).toEqual([]);
-  expect(r.later).toHaveLength(1);
-  const [away] = r.later;
-  expect(away.type).toBe('away');
-  expect(Math.abs(away.timeMs - (r.blur - r.t0))).toBeLessThanOrEqual(25);
-  expect(Math.abs(away.endMs - (r.focus - r.t0))).toBeLessThanOrEqual(25);
+  expect(r.afterReturn).toHaveLength(1);
+  const [first] = r.afterReturn;
+  expect(first.type).toBe('away');
+  expect(first.timeMs).toBe(0);
+  expect(Math.abs(first.endMs - (r.focus - r.t0))).toBeLessThanOrEqual(25);
+  expect(first.durationMs).toBe(first.endMs - first.timeMs);
+
+  expect(r.later).toHaveLength(2);
+  const second = r.later[1];
+  expect(Math.abs(second.timeMs - (r.blur - r.t0))).toBeLessThanOrEqual(25);
+  expect(Math.abs(second.endMs - (r.focus2 - r.t0))).toBeLessThanOrEqual(25);
   expect(errors).toEqual([]);
 });
 
-// Extra check, not one of the six in SPEC.md: stopping while the window is already away at start().
-test('Extra. Stopping while the page was already away at start() logs nothing', async ({ page }) => {
+// Extra check, not one of the six in SPEC.md: the page is hidden when start() runs.
+test('Extra. Starting while the page is hidden logs one away from time zero until it is shown and focused', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (err) => errors.push(err.message));
-  const events = await page.evaluate(() => {
+  const r = await page.evaluate(async () => {
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+    window.__setFocus(true);
+    window.__setVisibility('hidden'); // hidden before start()
+    window.cheatLog.start();
+    const t0 = performance.now();
+    const afterStart = window.cheatLog.getEvents();
+
+    await wait(200);
+    window.__setVisibility('visible'); // shown, but focus is still with the page: away ends
+    const shown = performance.now();
+    return { t0, afterStart, shown, events: window.cheatLog.getEvents() };
+  });
+
+  expect(r.afterStart).toEqual([]);
+  expect(r.events).toHaveLength(1);
+  const [away] = r.events;
+  expect(away.type).toBe('away');
+  expect(away.timeMs).toBe(0);
+  expect(Math.abs(away.endMs - (r.shown - r.t0))).toBeLessThanOrEqual(25);
+  expect(away.durationMs).toBe(away.endMs - away.timeMs);
+  expect(errors).toEqual([]);
+});
+
+// Extra check, not one of the six in SPEC.md: stopping while the window is unfocused since start().
+test('Extra. Stopping while the page was unfocused at start() logs one away from time zero to the stop', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  const r = await page.evaluate(async () => {
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms));
     window.__setFocus(false);
     window.cheatLog.start();
+    const t0 = performance.now();
+    await wait(150);
     window.cheatLog.stop();
-    window.__setFocus(true);
-    return window.cheatLog.getEvents();
+    const stop = performance.now();
+    const atStop = window.cheatLog.getEvents();
+    window.__setFocus(true); // later signals log nothing
+    return { t0, stop, atStop, afterStop: window.cheatLog.getEvents() };
   });
-  expect(events).toEqual([]);
+
+  expect(r.atStop).toHaveLength(1);
+  const [away] = r.atStop;
+  expect(away.type).toBe('away');
+  expect(away.timeMs).toBe(0);
+  expect(Math.abs(away.endMs - (r.stop - r.t0))).toBeLessThanOrEqual(25);
+  expect(away.durationMs).toBe(away.endMs - away.timeMs);
+  expect(r.afterStop).toEqual(r.atStop);
   expect(errors).toEqual([]);
 });
