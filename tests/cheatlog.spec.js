@@ -202,3 +202,49 @@ test('Extra. The "+N" button never overlaps a pin label or a bar', async ({ page
   expect(boxes.others.length).toBeGreaterThan(0);
   for (const other of boxes.others) expect(overlaps(boxes.more, other)).toBe(false);
 });
+
+// Extra check, not one of the numbered checks: on a crowded track, away bars are never hidden in "+N".
+test('Extra. Away bars are never hidden in "+N" on a crowded track', async ({ page }) => {
+  await page.evaluate(() => {
+    const events = [
+      { type: 'away', timeMs: 30950, endMs: 31450, durationMs: 500 },
+      { type: 'away', timeMs: 31550, endMs: 37000, durationMs: 5450 },
+    ];
+    for (let i = 0; i < 10; i++) events.push({ type: 'paste', timeMs: 30000 + i * 300, chars: 22 });
+    window.cheatLog.getEvents = () => events.map((e) => ({ ...e }));
+    window.dispatchEvent(new CustomEvent('recording:stopped', { detail: { durationMs: 90000 } }));
+  });
+
+  // Both away bars are separate track buttons.
+  const bars = page.locator('#timeline button.cw-tl-bar');
+  await expect(bars).toHaveCount(2);
+  await expect(bars.nth(0)).toHaveText('1 s');
+  await expect(bars.nth(1)).toHaveText('6 s');
+
+  // The "+N" button groups only the pastes that did not fit (10 pastes, 3 on pin lanes).
+  const more = page.locator('#timeline button.cw-tl-more');
+  await expect(more).toHaveCount(1);
+  await expect(more).toHaveText('+7');
+  const moreLabel = await more.getAttribute('aria-label');
+  expect(moreLabel).toContain('Paste at');
+  expect(moreLabel).not.toContain('Away');
+
+  // Nothing overlaps: pin labels, bars and the "+N" button.
+  const boxes = await page.evaluate(() => {
+    const box = (el) => {
+      const r = el.getBoundingClientRect();
+      return { l: r.left, r: r.right, t: r.top, b: r.bottom };
+    };
+    return [
+      ...[...document.querySelectorAll('#timeline .cw-tl-pin .cw-tl-label')].map(box),
+      ...[...document.querySelectorAll('#timeline .cw-tl-bar')].map(box),
+      box(document.querySelector('#timeline .cw-tl-more')),
+    ];
+  });
+  const overlaps = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      expect(overlaps(boxes[i], boxes[j]), `box ${i} overlaps box ${j}`).toBe(false);
+    }
+  }
+});
